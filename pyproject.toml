@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+# Keep the distribution/import name "camoufox" so downstreams that do
+# `import camoufox.sync_api` and depend on `camoufox[geoip]` resolve unchanged;
+# pin this fork via [tool.uv.sources] in the consuming project.
+name = "camoufox"
+# Local version segment marks the fork build; bump alongside FORK_* in pkgman.py.
+version = "0.4.11+fix.1"
+description = "Camoufox launcher fork pinned to a self-built Firefox 150 binary with the juggler uncaught-error fix (daijro/camoufox#625)."
+readme = "README.md"
+requires-python = ">=3.8,<4.0"
+license = { text = "MIT" }
+authors = [{ name = "daijro" }]
+dependencies = [
+    "browserforge>=1.2.1,<2.0.0",
+    "click",
+    "language-tags",
+    "lxml",
+    "numpy",
+    "orjson",
+    "platformdirs",
+    "playwright",
+    "pysocks",
+    "pyyaml",
+    "requests",
+    "screeninfo",
+    "tqdm",
+    "typing_extensions",
+    "ua_parser",
+]
+
+[project.optional-dependencies]
+geoip = ["geoip2"]
+
+[project.scripts]
+camoufox = "camoufox.__main__:cli"
+
+[tool.hatch.build.targets.wheel]
+# Includes every file under camoufox/ (the .yml/.json/.xml/.js data the package
+# reads at runtime, plus py.typed). The GeoLite2 mmdb is excluded below - it is
+# downloaded on demand via camoufox.locale, not shipped.
+packages = ["camoufox"]
+exclude = ["camoufox/GeoLite2-City.mmdb"]

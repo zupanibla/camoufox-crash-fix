@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.egg-info/
+dist/
+build/
+# Downloaded at runtime by camoufox.locale (GeoLite2, ~63 MB) - never commit.
+camoufox/GeoLite2-City.mmdb
+# Build inputs/outputs
+upstream.zip
+camoufox-*-lin.*.zip
+camoufox-*-mac.*.zip
+camoufox-*-win.*.zip

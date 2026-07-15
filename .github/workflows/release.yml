@@ -1,0 +1,50 @@
+name: build-and-release-binary
+
+# Tag the repo `v<FORK_VERSION>-<FORK_RELEASE>` (matching the constants in
+# camoufox/pkgman.py), e.g. `v150.0.2-fix.1`. This builds the patched binary
+# from the pinned upstream complete build and attaches it to the GitHub release
+# as `camoufox-<version>-<release>-lin.x86_64.zip` - exactly the asset name the
+# fork's CamoufoxFetcher downloads. Public repo => the asset is anonymously
+# downloadable, so the launcher needs no token.
+
+on:
+  push:
+    tags:
+      - "v*-fix.*"
+
+permissions:
+  contents: write   # create the release + upload the asset via GITHUB_TOKEN
+
+env:
+  # Upstream *complete* Linux x86_64 build to patch. Its juggler must match the
+  # pre-image in build_camoufox_fork.py (the builder aborts on drift).
+  UPSTREAM_ZIP_URL: "https://github.com/daijro/camoufox/releases/download/v150.0.2-beta.25/camoufox-150.0.2-alpha.26-lin.x86_64.zip"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Derive label + asset name from tag
+        id: meta
+        run: |
+          LABEL="${GITHUB_REF_NAME#v}"                 # 150.0.2-fix.1
+          echo "label=$LABEL" >> "$GITHUB_OUTPUT"
+          echo "asset=camoufox-${LABEL}-lin.x86_64.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Download upstream complete binary
+        run: curl -fSL "$UPSTREAM_ZIP_URL" -o upstream.zip
+
+      - name: Build patched fork binary
+        run: python build_camoufox_fork.py upstream.zip "${{ steps.meta.outputs.asset }}"
+
+      - name: Publish release with binary asset
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.meta.outputs.asset }}
+          fail_on_unmatched_files: true
